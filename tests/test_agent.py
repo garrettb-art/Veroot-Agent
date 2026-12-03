@@ -245,13 +245,14 @@ def test_missing_info_blocks_before_veroot(tmp_path):
     assert v.calls == [] and "Onboard Needs Review" in front.tags
 
 
-def test_unassign_cancels_pending(tmp_path):
+def test_approval_still_works_after_unassign(tmp_path):
     v = FakeVeroot()
     agent, front = make_agent(tmp_path, v, dry_run=False)
     agent.handle(ev(1, "assign"))
-    agent.handle(ev(2, "unassign"))
+    assert front.unassigned == 1                       # agent hands it back while waiting
+    agent.handle(ev(2, "unassign"))                    # its own unassign (or Front's timeout)
     agent.handle(ev(3, "mention", "com_ok"))
-    assert not any(c[0] == "add" for c in v.calls)
+    assert [c[0] for c in v.calls].count("add") == 1
 
 
 # ----------------------------------------------------------------- webhook endpoint

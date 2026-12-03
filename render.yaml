@@ -1,0 +1,37 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Render asks for each "sync: false" value.
+services:
+  - type: web
+    name: trident-onboarding-agent
+    runtime: docker
+    plan: standard            # 2 GB RAM; the headless browser needs at least 1 GB
+    region: virginia
+    healthCheckPath: /health
+    disk:
+      name: agent-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: FRONT_SIGNING_SECRET
+        sync: false
+      - key: FRONT_CLIENT_ID
+        sync: false
+      - key: FRONT_CLIENT_SECRET
+        sync: false
+      - key: FRONT_OAUTH_URL
+        value: https://trident-logistics.frontapp.com/oauth/token
+      - key: FRONT_MCP_URL
+        value: https://mcp.frontapp.com/mcp
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: VEROOT_EMAIL
+        sync: false
+      - key: VEROOT_PASSWORD
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: DRY_RUN
+        value: "true"
+      - key: REQUIRE_APPROVAL
+        value: "true"
+      - key: DATA_DIR
+        value: /data

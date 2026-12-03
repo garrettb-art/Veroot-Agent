@@ -44,14 +44,17 @@ class Agent:
         status = state[0] if state else None
         log.info("event %s on %s (status=%s)", event.type, event.conversation_id, status)
 
+        # The agent unassigns itself after posting its plan (Front would otherwise auto-unassign it
+        # after the escalation timeout), so an unassign never cancels a pending approval.
         if event.type == "unassign":
-            if status == "awaiting_approval":
-                self.store.put(event.conversation_id, "cancelled", state[1])
             return
         if status == "running":
             return
-        if event.type in ("assign", "inbound"):
-            if status != "awaiting_approval" or event.type == "inbound":
+        if event.type == "assign":  # a new assignment always starts fresh
+            self.prepare(event.conversation_id)
+            return
+        if event.type == "inbound":
+            if status not in ("awaiting_approval", "done"):
                 self.prepare(event.conversation_id)
             return
         if event.type == "mention":
@@ -118,6 +121,7 @@ class Agent:
         if self.s.require_approval:
             self.front.comment(conv, "Ready to add this driver to Veroot. Please check these details against the ID:\n"
                                + summary + _warnings(plan) + "\n\n" + APPROVE_HELP.format(word=self.s.approve_word))
+            self.front.unassign(conv)
         else:
             self.front.comment(conv, "Adding this driver to Veroot:\n" + summary + _warnings(plan))
             self.execute(conv)
